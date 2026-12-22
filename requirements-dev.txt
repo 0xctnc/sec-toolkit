@@ -18,9 +18,9 @@ pathspec==1.1.1
 pluggy==1.7.0
 Pygments==2.21.0
 pyparsing==3.3.4
-pySigma==1.5.1
+pySigma==2.5.0
 pySigma-backend-kusto==1.0.1
-pysigma-backend-splunk==2.1.0
+pysigma-backend-splunk==3.3.0
 pytest==9.2.0
 PyYAML==6.0.5
 requests==2.34.2

@@ -21,9 +21,9 @@ classifiers = [
     "Topic :: Security",
 ]
 dependencies = [
-    "pysigma==1.5.1",
+    "pysigma==2.5.0",
     "pysigma-backend-kusto==1.0.1",
-    "pysigma-backend-splunk==2.1.0",
+    "pysigma-backend-splunk==3.3.0",
 ]
 
 [project.optional-dependencies]
