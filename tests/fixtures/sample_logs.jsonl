@@ -1,0 +1,10 @@
+{"timestamp": "2026-03-01T12:00:00Z", "actor": "user-alpha", "source_ip": "198.51.100.10", "event_type": "signin", "status": "success"}
+{"timestamp": "2026-03-01T12:00:10Z", "actor": "user-alpha", "source_ip": "198.51.100.10", "event_type": "signin", "status": "failure"}
+{"timestamp": "2026-03-01T12:00:20Z", "actor": "user-alpha", "source_ip": "198.51.100.10", "event_type": "signin", "status": "failure"}
+{"timestamp": "2026-03-01T12:00:30Z", "actor": "user-alpha", "source_ip": "198.51.100.10", "event_type": "signin", "status": "failure"}
+{"timestamp": "2026-03-01T12:00:40Z", "actor": "user-alpha", "source_ip": "198.51.100.10", "event_type": "signin", "status": "failure"}
+{"timestamp": "2026-03-01T12:00:50Z", "actor": "user-alpha", "source_ip": "198.51.100.10", "event_type": "signin", "status": "failure"}
+{"timestamp": "2026-03-01T12:01:00Z", "actor": "user-bravo", "source_ip": "203.0.113.25", "event_type": "signin", "status": "success"}
+{"timestamp": "2026-03-01T12:02:00Z", "actor": "user-bravo", "source_ip": "203.0.113.25", "event_type": "token_refresh", "status": "success"}
+{"timestamp": "2026-03-01T12:03:00Z", "actor": "svc-reporting", "source_ip": "198.51.100.77", "event_type": "audit", "status": "success"}
+{"timestamp": "2026-03-01T13:00:00Z", "actor": "user-charlie", "source_ip": "203.0.113.80", "event_type": "password_reset", "status": "failure"}
