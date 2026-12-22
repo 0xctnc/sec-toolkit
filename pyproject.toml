@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools==84.2.1", "wheel==0.48.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sec-toolkit"
+version = "0.1.0"
+description = "Small Python security operations CLI tools for IOC handling, JSONL triage, and Sigma conversion."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "0xctnc" }]
+keywords = ["security", "cli", "ioc", "sigma", "triage"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+]
+dependencies = [
+    "pysigma==1.5.1",
+    "pysigma-backend-kusto==1.0.1",
+    "pysigma-backend-splunk==2.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+    "yamllint==1.38.0",
+]
+
+[project.scripts]
+sec-toolkit = "sec_toolkit.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/0xctnc/sec-toolkit"
+Repository = "https://github.com/0xctnc/sec-toolkit"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

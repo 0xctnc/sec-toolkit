@@ -1,0 +1,16 @@
+title: Synthetic encoded PowerShell process
+id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+status: test
+description: Detects a synthetic encoded PowerShell command line.
+author: 0xctnc
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Image|endswith: '\powershell.exe'
+    CommandLine|contains: '-enc'
+  condition: selection
+falsepositives:
+  - Administrative scripts
+level: medium

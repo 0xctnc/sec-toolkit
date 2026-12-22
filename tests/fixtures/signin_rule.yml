@@ -1,0 +1,16 @@
+title: Synthetic failed sign-in from documentation IP
+id: 0f8fad5b-d9cb-469f-a165-70867728950e
+status: test
+description: Detects a synthetic failed sign-in from RFC 5737 documentation space.
+author: 0xctnc
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection:
+    ResultType: "50126"
+    IPAddress: "198.51.100.10"
+  condition: selection
+falsepositives:
+  - Synthetic lab noise
+level: medium

@@ -1,0 +1,7 @@
+title: Broken synthetic rule
+id: 3b241101-e2bb-4255-8caf-4136c566a962
+status: test
+detection:
+  selection:
+    Field: value
+  condition: selection
