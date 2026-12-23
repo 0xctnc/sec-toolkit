@@ -3,6 +3,9 @@
 # pySigma-backend-kusto 1.0.1 requires pySigma 1.x, while pySigma-backend-splunk
 # 3.x requires pySigma 2.x. This lock therefore uses pySigma 1.5.1 and
 # pySigma-backend-splunk 2.1.0.
+# PR #2 bumped pySigma to 2.5.0 and the Splunk backend to 3.3.0 without a Kusto
+# backend that supports pySigma 2. pip then failed with ResolutionImpossible
+# because pysigma-backend-kusto 1.0.1 depends on pysigma<2.0.0 and >=1.0.0.
 
 certifi==2026.11.20
 charset-normalizer==3.5.3

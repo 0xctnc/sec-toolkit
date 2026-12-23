@@ -9,6 +9,13 @@ updates:
         patterns:
           - "*"
     open-pull-requests-limit: 5
+    ignore:
+      # Kusto backend 1.0.1 requires pySigma 1.x. Splunk backend 3.x requires
+      # pySigma 2.x. Ignore those majors until a Kusto release supports pySigma 2.
+      - dependency-name: "pysigma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "pysigma-backend-splunk"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

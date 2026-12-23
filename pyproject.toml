@@ -21,6 +21,7 @@ classifiers = [
     "Topic :: Security",
 ]
 dependencies = [
+    # Held on the pySigma 1.x line. Kusto backend 1.0.1 requires pysigma<2.0.0.
     "pysigma==1.5.1",
     "pysigma-backend-kusto==1.0.1",
     "pysigma-backend-splunk==2.1.0",
