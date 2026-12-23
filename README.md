@@ -73,6 +73,8 @@ src/sec_toolkit/
 
 Pinned dependency versions live in `requirements-dev.txt`. `pySigma` is held at 1.5.1 because current `pySigma-backend-kusto` requires the 1.x API, while `pySigma-backend-splunk` 3.x requires 2.x. This repository therefore uses the latest mutually compatible official backends: Kusto 1.0.1 and Splunk 2.1.0.
 
+PR #2 tried to take `pySigma` 2.5.0 and `pysigma-backend-splunk` 3.3.0 while leaving Kusto at 1.0.1. That set cannot install: Kusto 1.0.1 declares `pysigma<2.0.0`. PyPI and the AttackIQ Kusto backend still publish 1.0.1 as the latest release. Until a Kusto release supports pySigma 2, these pins stay on the 1.x line.
+
 ## Development
 
 ```bash
