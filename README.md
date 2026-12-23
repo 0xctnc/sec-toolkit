@@ -1,5 +1,7 @@
 # sec-toolkit
 
+[![Validate](https://github.com/0xctnc/sec-toolkit/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/0xctnc/sec-toolkit/actions/workflows/validate.yml)
+
 Small Python 3.12 security operations CLI tools for IOC handling, JSONL log triage, and Sigma conversion.
 
 `ioc-defang` and `log-triage` use only the Python standard library. `sigma-convert` is a thin wrapper around official [pySigma](https://github.com/SigmaHQ/pySigma) backends. It does not reimplement Sigma conversion.
