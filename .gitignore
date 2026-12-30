@@ -46,3 +46,11 @@ htmlcov/
 # OS
 .DS_Store
 Thumbs.db
+
+# Secrets and local credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+id_rsa*
