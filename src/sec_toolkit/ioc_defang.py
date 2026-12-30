@@ -255,6 +255,8 @@ def _iter_domain_matches(text: str) -> Iterable[_DomainMatch]:
     rightmost_tld = [-1] * length
 
     for index in range(length):
+        if not _can_start_domain(text, index):
+            continue
         label_end = _parse_domain_label(text, index)
         if label_end is not None and label_end < length and text[label_end] == ".":
             continues[index] = label_end + 1

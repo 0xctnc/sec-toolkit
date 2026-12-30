@@ -168,6 +168,17 @@ def test_domain_regex_pathological_input_is_bounded() -> None:
     assert elapsed_hyphen < 5.0
 
 
+def test_domain_scanner_long_undotted_token_is_bounded() -> None:
+    payload = "a" * 200_000
+    start = time.perf_counter()
+    matches = list(_iter_domain_matches(payload))
+    elapsed = time.perf_counter() - start
+    assert matches == []
+    # The unskipped precompute walked up to 63 characters at every index and
+    # took about 5.4 s on this input. The bound is generous for CI.
+    assert elapsed < 2.0
+
+
 def test_cli_non_utf8_file_fails_cleanly(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
