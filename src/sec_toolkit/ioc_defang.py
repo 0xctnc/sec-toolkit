@@ -241,58 +241,53 @@ def _can_start_domain(text: str, index: int) -> bool:
     return not (index > 0 and _is_word_char(text[index - 1]))
 
 
-def _parse_domain_chain(text: str, start: int) -> list[tuple[int, int]]:
-    labels: list[tuple[int, int]] = []
-    pos = start
-    length = len(text)
-    while True:
-        end = _parse_domain_label(text, pos)
-        if end is None:
-            break
-        labels.append((pos, end))
-        if end < length and text[end] == ".":
-            pos = end + 1
-            continue
-        break
-    return labels
-
-
 def _iter_domain_matches(text: str) -> Iterable[_DomainMatch]:
-    """Yield domain matches equivalent to the historical regex, in linear time."""
-    index = 0
+    """Yield domain matches equivalent to the historical regex, in linear time.
+
+    Label parses depend only on the start index, so dotted chains can be
+    precomputed once. Candidate starts are positions after a non-word
+    character, including the character after an interior hyphen. That keeps
+    hyphenated suffixes visible when a 63-character label window truncates.
+    """
     length = len(text)
+    continues = [-1] * length
+    tld_end = [-1] * length
+    rightmost_tld = [-1] * length
+
+    for index in range(length):
+        label_end = _parse_domain_label(text, index)
+        if label_end is not None and label_end < length and text[label_end] == ".":
+            continues[index] = label_end + 1
+        parsed_tld = _parse_domain_tld(text, index)
+        if parsed_tld is not None:
+            tld_end[index] = parsed_tld
+
+    for index in range(length - 1, -1, -1):
+        suffix = -1
+        next_label = continues[index]
+        if 0 <= next_label < length:
+            suffix = rightmost_tld[next_label]
+        if suffix != -1:
+            rightmost_tld[index] = suffix
+        elif tld_end[index] != -1:
+            rightmost_tld[index] = index
+
+    index = 0
     while index < length:
         if not _can_start_domain(text, index):
             index += 1
             continue
-        labels = _parse_domain_chain(text, index)
-        if len(labels) < 2:
+        next_label = continues[index]
+        if not 0 <= next_label < length:
             index += 1
             continue
-        tld_ends = [_parse_domain_tld(text, start) for start, _end in labels]
-        rightmost: list[int | None] = [None] * (len(labels) + 1)
-        for label_index in range(len(labels) - 1, -1, -1):
-            if rightmost[label_index + 1] is not None:
-                rightmost[label_index] = rightmost[label_index + 1]
-            elif tld_ends[label_index] is not None:
-                rightmost[label_index] = label_index
-        search_from = index
-        matched = False
-        last_end = index
-        for start_index, (label_start, _label_end) in enumerate(labels):
-            if label_start < search_from or not _can_start_domain(text, label_start):
-                continue
-            tld_index = rightmost[start_index + 1]
-            if tld_index is None:
-                continue
-            match_end = tld_ends[tld_index]
-            if match_end is None:
-                continue
-            yield _DomainMatch(label_start, match_end, text[label_start:match_end])
-            matched = True
-            search_from = match_end
-            last_end = match_end
-        index = last_end if matched else max(index + 1, labels[-1][1])
+        tld_index = rightmost_tld[next_label]
+        if tld_index == -1:
+            index += 1
+            continue
+        match_end = tld_end[tld_index]
+        yield _DomainMatch(index, match_end, text[index:match_end])
+        index = match_end
 
 
 def extract_indicators(text: str, mode: str = "defang") -> list[Indicator]:

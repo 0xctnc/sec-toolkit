@@ -117,6 +117,9 @@ def test_domain_extraction_matches_legacy_regex_on_corpus() -> None:
         "sub.domain.example.co.uk",
         ("a." * 40) + "com",
         ("a." * 40) + "!",
+        "11." + ("2" * 61) + "-example.com",
+        "aa.0-" + ("b" * 62) + ".com",
+        "aa." + ("1" * 58) + "-portal.example.com",
     ]
     rng = random.Random(20261230)
     alphabet = string.ascii_letters + string.digits + "-._@/: " + "!"
@@ -154,10 +157,15 @@ def test_domain_regex_pathological_input_is_bounded() -> None:
     extract_indicators(payload_80k)
     elapsed_80k = time.perf_counter() - mid
     elapsed_10k = mid - start
+    hyphen_payload = ("1.2-" * 20000) + "portal.example.com"
+    hyphen_start = time.perf_counter()
+    extract_indicators(hyphen_payload)
+    elapsed_hyphen = time.perf_counter() - hyphen_start
     # Old quadratic matcher took ~1s at 10 KB and ~45s at 80 KB. A linear
     # matcher finishes both well under this generous bound.
     assert elapsed_10k < 2.0
     assert elapsed_80k < 5.0
+    assert elapsed_hyphen < 5.0
 
 
 def test_cli_non_utf8_file_fails_cleanly(
