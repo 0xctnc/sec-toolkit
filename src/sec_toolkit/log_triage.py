@@ -68,6 +68,24 @@ ERROR_TOKENS = {
     "blocked",
 }
 
+# Unicode bidi controls that can reorder terminal output.
+_BIDI_CONTROLS = frozenset(
+    {
+        "\u061c",
+        "\u200e",
+        "\u200f",
+        "\u202a",
+        "\u202b",
+        "\u202c",
+        "\u202d",
+        "\u202e",
+        "\u2066",
+        "\u2067",
+        "\u2068",
+        "\u2069",
+    }
+)
+
 
 @dataclass(frozen=True)
 class TriageEvent:
@@ -125,11 +143,28 @@ def add_log_triage_parser(subparsers: argparse._SubParsersAction[argparse.Argume
     )
 
 
+def escape_terminal_text(value: str) -> str:
+    """Escape C0, C1, DEL, and bidi controls for safe terminal text output."""
+    parts: list[str] = []
+    for char in value:
+        code = ord(char)
+        if code <= 0x1F or code == 0x7F or 0x80 <= code <= 0x9F:
+            parts.append(f"\\x{code:02x}")
+        elif char in _BIDI_CONTROLS:
+            parts.append(f"\\u{code:04x}")
+        else:
+            parts.append(char)
+    return "".join(parts)
+
+
 def parse_timestamp(value: Any) -> datetime | None:
     if value is None:
         return None
     if isinstance(value, (int, float)):
-        return datetime.fromtimestamp(float(value), tz=UTC)
+        try:
+            return datetime.fromtimestamp(float(value), tz=UTC)
+        except (OverflowError, OSError, ValueError):
+            return None
     text = str(value).strip()
     if not text:
         return None
@@ -187,6 +222,12 @@ def parse_jsonl(text: str) -> list[TriageEvent]:
             payload = json.loads(line)
         except json.JSONDecodeError as exc:
             raise ValueError(f"invalid JSON on line {line_number}: {exc.msg}") from exc
+        except RecursionError:
+            print(
+                f"error: invalid JSON on line {line_number}: too deeply nested",
+                file=sys.stderr,
+            )
+            continue
         if not isinstance(payload, dict):
             raise ValueError(f"line {line_number} is not a JSON object")
         status = _as_text(_first_field(payload, STATUS_FIELDS))
@@ -338,25 +379,35 @@ def format_text(summary: Mapping[str, Any]) -> str:
         "top_actors:",
     ]
     if summary["top_actors"]:
-        lines.extend(f"  {item['value']}: {item['count']}" for item in summary["top_actors"])
+        lines.extend(
+            f"  {escape_terminal_text(str(item['value']))}: {item['count']}"
+            for item in summary["top_actors"]
+        )
     else:
         lines.append("  (none)")
     lines.append("top_source_ips:")
     if summary["top_source_ips"]:
-        lines.extend(f"  {item['value']}: {item['count']}" for item in summary["top_source_ips"])
+        lines.extend(
+            f"  {escape_terminal_text(str(item['value']))}: {item['count']}"
+            for item in summary["top_source_ips"]
+        )
     else:
         lines.append("  (none)")
     lines.append("rare_event_types:")
     if summary["rare_event_types"]:
-        lines.extend(f"  {item['value']}: {item['count']}" for item in summary["rare_event_types"])
+        lines.extend(
+            f"  {escape_terminal_text(str(item['value']))}: {item['count']}"
+            for item in summary["rare_event_types"]
+        )
     else:
         lines.append("  (none)")
     lines.append("error_bursts:")
     if summary["error_bursts"]:
         for item in summary["error_bursts"]:
             lines.append(
-                f"  {item['key']}: {item['count']} errors "
-                f"from {item['window_start']} to {item['window_end']}"
+                f"  {escape_terminal_text(str(item['key']))}: {item['count']} errors "
+                f"from {escape_terminal_text(str(item['window_start']))} "
+                f"to {escape_terminal_text(str(item['window_end']))}"
             )
     else:
         lines.append("  (none)")

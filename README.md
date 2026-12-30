@@ -11,8 +11,8 @@ Small Python 3.12 security operations CLI tools for IOC handling, JSONL log tria
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-python -m pip install -e .
+python -m pip install --require-hashes -r requirements-dev.txt
+python -m pip install --no-deps --no-build-isolation -e .
 ```
 
 ## Usage

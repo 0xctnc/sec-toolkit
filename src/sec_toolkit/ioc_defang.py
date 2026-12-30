@@ -52,7 +52,21 @@ _IPV6_RE = re.compile(
     r"|(?:[A-Fa-f0-9]{1,4}:){1,4}:(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}"
     r"(?:25[0-5]|2[0-4]\d|1?\d?\d))\b"
 )
-_DOMAIN_RE = re.compile(r"\b(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}\b")
+_WORD_RE = re.compile(r"\w")
+
+
+@dataclass(frozen=True)
+class _DomainMatch:
+    start: int
+    end: int
+    value: str
+
+    def span(self) -> tuple[int, int]:
+        return self.start, self.end
+
+    def group(self, _index: int = 0) -> str:
+        return self.value
+
 
 _RFC1918 = (
     ipaddress.ip_network("10.0.0.0/8"),
@@ -181,6 +195,103 @@ def _valid_ipv6(value: str) -> bool:
     return True
 
 
+def _is_word_char(char: str) -> bool:
+    return _WORD_RE.fullmatch(char) is not None
+
+
+def _is_ascii_alnum(char: str) -> bool:
+    return ("A" <= char <= "Z") or ("a" <= char <= "z") or ("0" <= char <= "9")
+
+
+def _is_ascii_alpha(char: str) -> bool:
+    return ("A" <= char <= "Z") or ("a" <= char <= "z")
+
+
+def _parse_domain_label(text: str, index: int) -> int | None:
+    length = len(text)
+    if index >= length or not _is_ascii_alnum(text[index]):
+        return None
+    end = index + 1
+    limit = min(length, index + 63)
+    while end < limit and (_is_ascii_alnum(text[end]) or text[end] == "-"):
+        end += 1
+    while end > index + 1 and text[end - 1] == "-":
+        end -= 1
+    return end
+
+
+def _parse_domain_tld(text: str, index: int) -> int | None:
+    length = len(text)
+    if index >= length or not _is_ascii_alpha(text[index]):
+        return None
+    end = index + 1
+    limit = min(length, index + 63)
+    while end < limit and _is_ascii_alpha(text[end]):
+        end += 1
+    while end - index >= 2:
+        if end == length or not _is_word_char(text[end]):
+            return end
+        end -= 1
+    return None
+
+
+def _can_start_domain(text: str, index: int) -> bool:
+    if index >= len(text) or not _is_ascii_alnum(text[index]):
+        return False
+    return not (index > 0 and _is_word_char(text[index - 1]))
+
+
+def _iter_domain_matches(text: str) -> Iterable[_DomainMatch]:
+    """Yield domain matches equivalent to the historical regex, in linear time.
+
+    Label parses depend only on the start index, so dotted chains can be
+    precomputed once. Candidate starts are positions after a non-word
+    character, including the character after an interior hyphen. That keeps
+    hyphenated suffixes visible when a 63-character label window truncates.
+    """
+    length = len(text)
+    continues = [-1] * length
+    tld_end = [-1] * length
+    rightmost_tld = [-1] * length
+
+    for index in range(length):
+        if not _can_start_domain(text, index):
+            continue
+        label_end = _parse_domain_label(text, index)
+        if label_end is not None and label_end < length and text[label_end] == ".":
+            continues[index] = label_end + 1
+        parsed_tld = _parse_domain_tld(text, index)
+        if parsed_tld is not None:
+            tld_end[index] = parsed_tld
+
+    for index in range(length - 1, -1, -1):
+        suffix = -1
+        next_label = continues[index]
+        if 0 <= next_label < length:
+            suffix = rightmost_tld[next_label]
+        if suffix != -1:
+            rightmost_tld[index] = suffix
+        elif tld_end[index] != -1:
+            rightmost_tld[index] = index
+
+    index = 0
+    while index < length:
+        if not _can_start_domain(text, index):
+            index += 1
+            continue
+        next_label = continues[index]
+        if not 0 <= next_label < length:
+            index += 1
+            continue
+        tld_index = rightmost_tld[next_label]
+        if tld_index == -1:
+            index += 1
+            continue
+        match_end = tld_end[tld_index]
+        yield _DomainMatch(index, match_end, text[index:match_end])
+        index = match_end
+
+
 def extract_indicators(text: str, mode: str = "defang") -> list[Indicator]:
     """Extract and classify IOCs from free-form text."""
     searchable = refang_text(text)
@@ -242,7 +353,7 @@ def extract_indicators(text: str, mode: str = "defang") -> list[Indicator]:
     for match in _MD5_RE.finditer(searchable):
         add("md5", match, match.group(0).lower())
 
-    for match in _DOMAIN_RE.finditer(searchable):
+    for match in _iter_domain_matches(searchable):
         domain = match.group(0).rstrip(".").lower()
         if _valid_ipv4(domain):
             continue
@@ -314,7 +425,7 @@ def format_json(indicators: list[Indicator], mode: str) -> str:
 def run_ioc_defang(args: argparse.Namespace, stdin: TextIO | None = None) -> int:
     try:
         text = _read_input(args.path, stdin or sys.stdin)
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
